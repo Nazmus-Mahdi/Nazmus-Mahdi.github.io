@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nazmus-mahdi.github.io/sitemap.xml

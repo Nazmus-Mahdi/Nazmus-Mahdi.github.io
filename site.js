@@ -7,23 +7,68 @@
       { rootMargin: '-60px 0px 0px 0px' }).observe(name);
   }
 
+  // The first screen shows before the sections below it are laid out (see content-visibility in the styles).
+  // Do that right afterwards, one section at a time, so that the page can already be scrolled in between.
+  const later = [...document.querySelectorAll('main > section + section, .foot')];
+  const layOutNext = () => {
+    const section = later.shift();
+    if (!section) return;
+    section.style.contentVisibility = 'visible';
+    section.getBoundingClientRect(); // makes the browser do the work now, for this section only
+    setTimeout(layOutNext);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(layOutNext))); // after the first screen is drawn
+  setTimeout(layOutNext, 300); // for robots and background tabs, which may draw nothing at first
+
+  // Then fetch the pictures further down, so that none of them appears late while scrolling.
+  // On a phone that is set to save data, each picture loads when it comes near.
+  const fetchPictures = () => document.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; });
+  if (!navigator.connection?.saveData) {
+    if (document.readyState === 'complete') fetchPictures();
+    else addEventListener('load', fetchPictures);
+  }
+
+  // Fetch a large picture or the CV as soon as the pointer, a finger or the keyboard reaches its link.
+  const large = new Map();
+  const fetchLarge = (link) => {
+    if (!large.has(link.href)) large.set(link.href, Object.assign(new Image(), { src: link.href }));
+    return large.get(link.href);
+  };
+  const near = (e) => {
+    const link = e.target.closest?.('a[data-zoom], a[href$=".pdf"]');
+    if (!link) return;
+    if (link.dataset.zoom) fetchLarge(link);
+    else if (!document.querySelector('link[rel="prefetch"]')) {
+      document.head.append(Object.assign(document.createElement('link'), { rel: 'prefetch', href: link.href }));
+    }
+  };
+  document.addEventListener('pointerover', near, { passive: true });
+  document.addEventListener('focusin', near);
+
   // Open certificates and photos in place. Without JavaScript the links open the image itself.
+  // The small picture stands in, at full size, until the large one is ready.
   const box = document.querySelector('.zoom');
   if (!box || !box.showModal) return;
   const caption = box.querySelector('figcaption');
   const img = new Image();
+  let open = '';
   caption.before(img);
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[data-zoom]');
     if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    img.src = link.href;
-    img.alt = link.querySelector('img').alt;
+    const small = link.querySelector('img');
+    open = link.href;
+    img.src = small.currentSrc || small.src;
+    img.alt = small.alt;
+    img.style.setProperty('--w', small.getAttribute('width'));
+    img.style.setProperty('--h', small.getAttribute('height'));
     caption.textContent = link.dataset.zoom;
     box.showModal();
+    fetchLarge(link).decode().then(() => { if (open === link.href) img.src = link.href; }).catch(() => {});
   });
   box.addEventListener('click', (e) => { if (e.target !== img && e.target !== caption) box.close(); });
-  box.addEventListener('close', () => img.removeAttribute('src'));
+  box.addEventListener('close', () => { open = ''; img.removeAttribute('src'); });
 })();
 
 // Visitor counter. It adds one line to a private sheet: country, the site the visitor came from,

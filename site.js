@@ -29,7 +29,7 @@
 // Visitor counter. It adds one line to a private sheet: country, the site the visitor came from,
 // type of device, and whether it is a first visit. No cookies, no names, no addresses.
 (() => {
-  const COUNTER = '';
+  const COUNTER = 'https://script.google.com/macros/s/AKfycbyNeQpsXRzrZ12uxXzGcQ379pMX4KSjB1JrgUOGo2YPILnMDc8iMk4m5CVqLcDzaD84/exec';
   const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage is switched off */ } };
 
@@ -42,7 +42,7 @@
   if (!COUNTER || robot || get('not-me') || location.hostname !== 'nazmus-mahdi.github.io') return;
 
   const touch = matchMedia('(pointer: coarse)').matches;
-  const device = touch ? (Math.min(screen.width, screen.height) < 600 ? 'p' : 't') : 'c';
+  const device = !touch ? 'computer' : Math.min(screen.width, screen.height) < 600 ? 'phone' : 'tablet';
   const today = new Date().toISOString().slice(0, 10);
   const last = get('last-visit');
   let from = '';
@@ -51,15 +51,27 @@
   if (from === location.hostname) from = '';
 
   const send = (what) => {
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-    const body = new URLSearchParams({ k: what, c: country, z: zone, f: from, d: device, n: last ? '0' : '1' });
+    const body = new URLSearchParams({ what, country, from, device, first: last ? '0' : '1' });
     fetch(COUNTER, { method: 'POST', mode: 'no-cors', keepalive: true, body }).catch(() => {});
+  };
+  // If the country cannot be looked up, the time zone of the device gives it.
+  const countryFromClock = () => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    try {
+      for (const a of abc) for (const b of abc) {
+        const place = new Intl.Locale('und-' + a + b);
+        if ((place.getTimeZones?.() ?? place.timeZones ?? []).includes(zone)) return place.region;
+      }
+    } catch { /* an old browser: the country stays unknown */ }
+    return '';
   };
   const count = async () => {
     try {
       const reply = await fetch('https://www.cloudflare.com/cdn-cgi/trace', { cache: 'no-store' });
       country = (await reply.text()).match(/^loc=([A-Z]{2})$/m)?.[1] || '';
-    } catch { /* the time zone is used instead */ }
+    } catch { /* handled on the next line */ }
+    if (!country || country === 'XX') country = countryFromClock();
     if (last === today) return; // one visit per browser per day
     set('last-visit', today);
     send('visit');

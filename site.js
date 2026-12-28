@@ -34,10 +34,13 @@
   const set = (k, v) => { try { localStorage.setItem(k, v); } catch { /* storage is switched off */ } };
 
   // Opening the site once with #not-me at the end of the address stops counting that browser.
-  if (location.hash === '#not-me') {
+  const stopCounting = () => {
+    if (location.hash !== '#not-me') return;
     set('not-me', '1');
     alert('Visits from this browser are no longer counted.');
-  }
+  };
+  stopCounting();
+  addEventListener('hashchange', stopCounting);
   const robot = navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent);
   if (!COUNTER || robot || get('not-me') || location.hostname !== 'nazmus-mahdi.github.io') return;
 

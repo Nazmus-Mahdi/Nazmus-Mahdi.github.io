@@ -53,10 +53,6 @@
   try { from = new URL(document.referrer).hostname; } catch { /* typed in, or opened from an app */ }
   if (from === location.hostname) from = '';
 
-  const send = (what) => {
-    const body = new URLSearchParams({ what, country, from, device, first: last ? '0' : '1' });
-    fetch(COUNTER, { method: 'POST', mode: 'no-cors', keepalive: true, body }).catch(() => {});
-  };
   // If the country cannot be looked up, the time zone of the device gives it.
   const countryFromClock = () => {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -69,24 +65,34 @@
     } catch { /* an old browser: the country stays unknown */ }
     return '';
   };
-  const count = async () => {
-    try {
-      const reply = await fetch('https://www.cloudflare.com/cdn-cgi/trace', { cache: 'no-store' });
-      country = (await reply.text()).match(/^loc=([A-Z]{2})$/m)?.[1] || '';
-    } catch { /* handled on the next line */ }
-    if (!country || country === 'XX') country = countryFromClock();
-    if (last === today) return; // one visit per browser per day
+  const send = (what) => {
+    const body = new URLSearchParams({ what, country: country || countryFromClock(), from, device, first: last ? '0' : '1' });
+    fetch(COUNTER, { method: 'POST', mode: 'no-cors', keepalive: true, body }).catch(() => {});
+  };
+  let counted = last === today; // one visit per browser per day
+  const countVisit = () => {
+    if (counted) return;
+    counted = true;
     set('last-visit', today);
     send('visit');
   };
 
-  // Count only pages that someone really looks at for a few seconds.
-  const wait = () => {
-    if (document.visibilityState === 'visible') setTimeout(count, 3000);
-    else document.addEventListener('visibilitychange', wait, { once: true });
+  // A visit counts once someone moves the mouse, touches, scrolls or types. Robots and speed tests do not.
+  const signs = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'keydown'];
+  const someoneIsHere = async () => {
+    signs.forEach((s) => removeEventListener(s, someoneIsHere));
+    try {
+      const reply = await fetch('https://www.cloudflare.com/cdn-cgi/trace', { cache: 'no-store' });
+      country = (await reply.text()).match(/^loc=([A-Z]{2})$/m)?.[1] || '';
+      if (country === 'XX') country = '';
+    } catch { /* the time zone is used instead */ }
+    countVisit();
   };
-  if (document.readyState === 'complete') wait();
-  else addEventListener('load', wait);
+  signs.forEach((s) => addEventListener(s, someoneIsHere, { passive: true }));
 
-  document.addEventListener('click', (e) => { if (e.target.closest('a[href$=".pdf"]')) send('cv'); });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('a[href$=".pdf"]')) return;
+    countVisit();
+    send('cv');
+  });
 })();

@@ -71,6 +71,30 @@
   box.addEventListener('close', () => { open = ''; img.removeAttribute('src'); });
 })();
 
+// Later visits open from a copy that sw.js keeps in the visitor's browser.
+(() => {
+  if (!('serviceWorker' in navigator) || location.hostname !== 'nazmus-mahdi.github.io') return;
+  navigator.serviceWorker.addEventListener('message', () => {
+    // The site has changed since the last visit: show the new version, unless the visitor is already reading.
+    if (scrollY > 100 || document.querySelector('dialog[open]')) return;
+    try {
+      if (Date.now() - Number(sessionStorage.getItem('renewed')) < 60000) return;
+      sessionStorage.setItem('renewed', Date.now());
+    } catch { return; }
+    location.reload();
+  });
+  addEventListener('load', async () => {
+    try {
+      await navigator.serviceWorker.register('/sw.js');
+      const { active } = await navigator.serviceWorker.ready;
+      const keep = () => active.postMessage(['/', ...performance.getEntriesByType('resource')
+        .filter((e) => e.name.startsWith(location.origin)).map((e) => new URL(e.name).pathname)]);
+      keep();
+      setTimeout(keep, 4000); // the pictures further down have arrived by then
+    } catch { /* the site works the same without the copy */ }
+  });
+})();
+
 // Visitor counter. It adds one line to a private sheet: country, the site the visitor came from,
 // type of device, and whether it is a first visit. No cookies, no names, no addresses.
 (() => {

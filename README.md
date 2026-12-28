@@ -4,6 +4,8 @@ Personal website of Nazmus Sakib Mahdi, Water Resources Engineering (WRE) studen
 
 Plain HTML and CSS. There is no build step: every push to `main` is live after a minute or two.
 
+Later visits open at once from a copy in the visitor's own browser (`sw.js`), and the copy renews itself in the background. If you still see the old version after an update, reload the page once. The CV is never taken from the copy.
+
 ## How to update it
 
 - **Text:** edit `index.html`. The page starts at `<body>`. Change the date in the footer, in `sitemap.xml` and in `dateModified` near the top of `index.html`.

@@ -30,7 +30,7 @@
   "@type": "ProfilePage",
   "url": "https://nazmus-mahdi.github.io/",
   "name": "Nazmus Sakib Mahdi, Water Resources Engineering (WRE) student at BUET",
-  "dateModified": "2026-12-28T22:55:00+06:00",
+  "dateModified": "2026-12-28T23:11:00+06:00",
   "mainEntity": {
     "@type": "Person",
     "@id": "https://nazmus-mahdi.github.io/#person",
@@ -178,6 +178,7 @@ h2 { font: 400 clamp(1.875rem, 2.8vw, 2.25rem)/1.1 var(--display); color: var(--
 .plate img { width: 100%; }
 figcaption { margin-top: 0.7rem; }
 .plate figcaption { max-width: 44em; }
+.graph img { outline: 0; }
 
 /* Research */
 .interests { align-items: baseline; margin-top: 1.5rem; }
@@ -242,6 +243,7 @@ figcaption { margin-top: 0.7rem; }
 .zoom[open] { display: grid; place-items: center; }
 .zoom figure { display: grid; justify-items: center; gap: 0.9rem; padding: 1rem; }
 .zoom img { width: min(94vw, var(--w) * 1px, 82dvh * var(--w) / var(--h)); aspect-ratio: var(--w) / var(--h); background: #fff; }
+.zoom img[src$=".svg"] { padding: 1.5rem 2rem; }
 .zoom figcaption { color: #dfe9ef; text-align: center; }
 .zoom-close { position: absolute; top: 1rem; right: 1rem; padding: 0.5em 1em; border: 1px solid #fff; border-radius: 2px; background: var(--ink); color: #fff; font: 400 var(--small)/1.2 var(--sans); cursor: pointer; }
 .zoom :focus-visible { outline-color: #fff; }
@@ -250,6 +252,9 @@ figcaption { margin-top: 0.7rem; }
   .bar-name { display: none; }
   .bar-nav { flex: 1; flex-wrap: wrap; }
   .interests .points { grid-template-columns: minmax(0, 1fr); }
+  /* The graph takes the whole width, so that its numbers stay large enough. */
+  .project .graph { grid-column: 1 / -1; }
+  .project .side:has(~ .graph) { grid-row: 1; }
 }
 
 @media (max-width: 46rem) {
@@ -286,6 +291,7 @@ figcaption { margin-top: 0.7rem; }
   .certs li + li p { font-size: 1.0625rem; }
   .cv-pages { margin-top: 1.2rem; }
   .cv-text { margin-top: 1.2rem; }
+  .graph a { pointer-events: none; } /* it already fills the screen */
   .foot .main { margin-top: 0.8rem; }
 }
 
@@ -430,6 +436,10 @@ body:has(:target) :is(main > section, .foot) { content-visibility: visible; }
           <li>Calculated the daily river discharge used as input from Bangladesh Water Development Board gauge data, with a rating curve for each year</li>
         </ul>
       </div>
+      <figure class="main plate graph">
+        <a href="assets/img/water-level.svg" data-zoom="Observed and simulated water level of the Dhaleshwari River at station SW69, 2010 and 2013"><picture><source media="(max-width: 46rem)" srcset="assets/img/water-level-phone.svg" width="350" height="724"><img src="assets/img/water-level.svg" width="1728" height="912" loading="lazy" decoding="sync" alt="Two graphs of the daily water level at station SW69, June to October. Calibration in 2010: the simulated line follows the observed one about 0.2 m lower, NSE 0.77. Validation in 2013: the two lines almost coincide, NSE 0.98."></picture></a>
+        <figcaption>Observed and simulated water level of the Dhaleshwari River at station SW69</figcaption>
+      </figure>
     </article>
 
     <article class="project cols line-thesis">

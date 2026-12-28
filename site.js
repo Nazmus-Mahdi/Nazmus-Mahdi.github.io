@@ -7,26 +7,28 @@
       { rootMargin: '-60px 0px 0px 0px' }).observe(name);
   }
 
-  // The first screen shows before the sections below it are laid out (see content-visibility in the styles).
-  // Do that right afterwards, one section at a time, so that the page can already be scrolled in between.
-  const later = [...document.querySelectorAll('main > section + section, .foot')];
-  const layOutNext = () => {
-    const section = later.shift();
-    if (!section) return;
-    section.style.contentVisibility = 'visible';
-    section.getBoundingClientRect(); // makes the browser do the work now, for this section only
-    setTimeout(layOutNext);
+  // Mark the part of the page that is being read in the menu: the last one that has passed the upper third of the screen.
+  // The last parts are short and share one screen, so at the end of the page the clicked one counts.
+  const links = [...document.querySelectorAll('.bar-nav a')];
+  const parts = links.map((a) => document.querySelector(a.hash));
+  let marked = -1;
+  let clicked = -1;
+  let waiting = false;
+  const mark = () => {
+    waiting = false;
+    let now = parts.findLastIndex((part) => part.getBoundingClientRect().top < innerHeight / 3);
+    if (scrollY + innerHeight > document.documentElement.scrollHeight - 4) now = clicked >= now ? clicked : links.length - 1;
+    if (now === marked) return;
+    links[marked]?.removeAttribute('aria-current');
+    links[now]?.setAttribute('aria-current', 'true');
+    marked = now;
   };
-  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(layOutNext))); // after the first screen is drawn
-  setTimeout(layOutNext, 300); // for robots and background tabs, which may draw nothing at first
-
-  // Then fetch the pictures further down, so that none of them appears late while scrolling.
-  // On a phone that is set to save data, each picture loads when it comes near.
-  const fetchPictures = () => document.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; });
-  if (!navigator.connection?.saveData) {
-    if (document.readyState === 'complete') fetchPictures();
-    else addEventListener('load', fetchPictures);
-  }
+  const markSoon = () => {
+    if (!waiting) requestAnimationFrame(mark);
+    waiting = true;
+  };
+  addEventListener('scroll', markSoon, { passive: true });
+  links.forEach((a, i) => a.addEventListener('click', () => { clicked = i; markSoon(); }));
 
   // Fetch a large picture or the CV as soon as the pointer, a finger or the keyboard reaches its link.
   const large = new Map();
@@ -69,6 +71,30 @@
   });
   box.addEventListener('click', (e) => { if (e.target !== img && e.target !== caption) box.close(); });
   box.addEventListener('close', () => { open = ''; img.removeAttribute('src'); });
+})();
+
+// Added to site.js when the public website is built. Nothing in here changes how the page looks.
+(() => {
+  // The first screen shows before the sections below it are laid out (see content-visibility in the styles).
+  // Do that right afterwards, one section at a time, so that the page can already be scrolled in between.
+  const later = [...document.querySelectorAll('main > .glance ~ section, .foot')];
+  const layOutNext = () => {
+    const section = later.shift();
+    if (!section) return;
+    section.style.contentVisibility = 'visible';
+    section.getBoundingClientRect(); // makes the browser do the work now, for this section only
+    setTimeout(layOutNext);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(layOutNext))); // after the first screen is drawn
+  setTimeout(layOutNext, 300); // for robots and background tabs, which may draw nothing at first
+
+  // Then fetch the pictures further down, so that none of them appears late while scrolling.
+  // On a phone that is set to save data, each picture loads when it comes near.
+  const fetchPictures = () => document.querySelectorAll('img[loading="lazy"]').forEach((i) => { i.loading = 'eager'; });
+  if (!navigator.connection?.saveData) {
+    if (document.readyState === 'complete') fetchPictures();
+    else addEventListener('load', fetchPictures);
+  }
 })();
 
 // Later visits open from a copy that sw.js keeps in the visitor's browser.

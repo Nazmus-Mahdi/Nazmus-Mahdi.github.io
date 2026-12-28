@@ -7,10 +7,10 @@
       { rootMargin: '-60px 0px 0px 0px' }).observe(name);
   }
 
-  // Mark the part of the page that is being read in the menu: the last one that has passed the upper third of the screen.
+  // Mark the part of the page that is being read in the menu: the last one whose heading is in the upper third of the screen or above.
   // The last parts are short and share one screen, so at the end of the page the clicked one counts.
   const links = [...document.querySelectorAll('.bar-nav a')];
-  const parts = links.map((a) => document.querySelector(a.hash));
+  const parts = links.map((a) => document.querySelector(`${a.hash} h2`));
   let marked = -1;
   let clicked = -1;
   let waiting = false;
@@ -77,7 +77,7 @@
 (() => {
   // The first screen shows before the sections below it are laid out (see content-visibility in the styles).
   // Do that right afterwards, one section at a time, so that the page can already be scrolled in between.
-  const later = [...document.querySelectorAll('main > .glance ~ section, .foot')];
+  const later = [...document.querySelectorAll('main > section + section ~ section, .foot')];
   const layOutNext = () => {
     const section = later.shift();
     if (!section) return;

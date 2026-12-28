@@ -10,8 +10,9 @@
   // Open certificates and photos in place. Without JavaScript the links open the image itself.
   const box = document.querySelector('.zoom');
   if (!box || !box.showModal) return;
-  const img = box.querySelector('img');
   const caption = box.querySelector('figcaption');
+  const img = new Image();
+  caption.before(img);
   document.addEventListener('click', (e) => {
     const link = e.target.closest('a[data-zoom]');
     if (!link || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
